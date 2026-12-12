@@ -1,0 +1,196 @@
+{
+  "baseline": {
+    "target": "original",
+    "tests": 24,
+    "status": "PASS",
+    "failures": []
+  },
+  "M01": {
+    "target": "if k in d: raise ValueError(f\"duplicate key: {k}\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_duplicate_key"
+    ]
+  },
+  "M02": {
+    "target": "if \"enum\" in s: check(v in s[\"enum\"], f\"{path}: invalid enum\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_invalid_status"
+    ]
+  },
+  "M03": {
+    "target": "if s.get(\"additionalProperties\") is False: check(set(v)<=set(props), f\"{path}: unknown keys\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_unknown_field"
+    ]
+  },
+  "M04": {
+    "target": "check(bool(claims), \"empty claim set\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_empty_claims"
+    ]
+  },
+  "M05": {
+    "target": "check(p.is_relative_to((root/\"artifacts\").resolve()) and p.is_relative_to(root.resolve()) and p.is_file(),f\"{eid}: missing/unsafe artifact\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_artifact_escape",
+      "test_gate.GateTests.test_artifacts_directory_symlink_outside_root",
+      "test_gate.GateTests.test_file_symlink_outside_artifacts_inside_root"
+    ]
+  },
+  "M06": {
+    "target": "check(hashlib.sha256(p.read_bytes()).hexdigest()==e[\"sha256\"],f\"{eid}: digest mismatch\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_digest_mismatch"
+    ]
+  },
+  "M07": {
+    "target": "for eid in c[\"evidence_refs\"]: check(eid in evidence,f\"{cid}: unknown evidence {eid}\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_missing_evidence"
+    ]
+  },
+  "M08": {
+    "target": "for rid in c[\"review_refs\"]: check(rid in reviews and reviews[rid][\"claim_id\"]==cid,f\"{cid}: invalid review\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_review_for_other_claim",
+      "test_gate.GateTests.test_unknown_review_reference"
+    ]
+  },
+  "M09": {
+    "target": "check(bool(c[\"evidence_refs\"]),f\"{cid}: missing evidence\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')",
+      "test_gate.GateTests.test_promotion_requirements (status='supported')",
+      "test_gate.GateTests.test_unsupported_promotion"
+    ]
+  },
+  "M10": {
+    "target": "check(any(reviews[r][\"decision\"]==c[\"status\"] and reviews[r][\"claim_sha256\"]==review_digest(c,evidence) for r in c[\"review_refs\"]),f\"{cid}: missing matching review declaration\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_changed_claim_invalidates_review",
+      "test_gate.GateTests.test_changed_evidence_invalidates_review",
+      "test_gate.GateTests.test_conflicting_decision (status='contradicted', decision='supported')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='contradicted')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='inconclusive')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='description')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='kind')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_commit')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_repository')",
+      "test_gate.GateTests.test_evidence_without_review",
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')",
+      "test_gate.GateTests.test_promotion_requirements (status='supported')"
+    ]
+  },
+  "M11": {
+    "target": "reviews[r][\"decision\"]==c[\"status\"] and",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_conflicting_decision (status='contradicted', decision='supported')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='contradicted')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='inconclusive')"
+    ]
+  },
+  "M12": {
+    "target": "reviews[r][\"claim_sha256\"]==review_digest(c,evidence)",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_changed_claim_invalidates_review",
+      "test_gate.GateTests.test_changed_evidence_invalidates_review",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='description')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='kind')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_commit')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_repository')",
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')",
+      "test_gate.GateTests.test_promotion_requirements (status='supported')"
+    ]
+  },
+  "M13": {
+    "target": "(\"supported\",\"contradicted\")",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_conflicting_decision (status='contradicted', decision='supported')",
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')"
+    ]
+  },
+  "M14": {
+    "target": "evidence[e] for",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_digest_vector",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='description')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='kind')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_commit')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_repository')"
+    ]
+  },
+  "M15": {
+    "target": "k != \"review_refs\"",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_digest_vector",
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')",
+      "test_gate.GateTests.test_promotion_requirements (status='supported')"
+    ]
+  },
+  "M16": {
+    "target": "object_pairs_hook=unique",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_duplicate_key"
+    ]
+  },
+  "M17": {
+    "target": "if c[\"status\"] in",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_changed_claim_invalidates_review",
+      "test_gate.GateTests.test_changed_evidence_invalidates_review",
+      "test_gate.GateTests.test_conflicting_decision (status='contradicted', decision='supported')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='contradicted')",
+      "test_gate.GateTests.test_conflicting_decision (status='supported', decision='inconclusive')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='description')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='kind')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_commit')",
+      "test_gate.GateTests.test_evidence_metadata_binding (field='source_repository')",
+      "test_gate.GateTests.test_evidence_without_review",
+      "test_gate.GateTests.test_promotion_requirements (status='contradicted')",
+      "test_gate.GateTests.test_promotion_requirements (status='supported')",
+      "test_gate.GateTests.test_unsupported_promotion"
+    ]
+  },
+  "M18": {
+    "target": "p.is_relative_to(root.resolve()) and",
+    "tests": 24,
+    "status": "KILLED",
+    "failures": [
+      "test_gate.GateTests.test_artifacts_directory_symlink_outside_root"
+    ]
+  }
+}
