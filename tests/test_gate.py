@@ -135,6 +135,99 @@ class GateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing/unsafe artifact"):
             validate(self.root)
 
+    def test_conflicting_decision(self):
+        for status, decision in (("supported", "contradicted"),
+                                 ("contradicted", "supported"),
+                                 ("supported", "inconclusive")):
+            with self.subTest(status=status, decision=decision):
+                self.bind_review(status)
+                validate(self.root)
+                self.review["decision"] = decision
+                self.write(f"reviews/{self.rid}.json", self.review)
+                with self.assertRaisesRegex(ValueError, "missing matching review"):
+                    validate(self.root)
+
+    def test_promotion_requirements(self):
+        for status in ("supported", "contradicted"):
+            with self.subTest(status=status):
+                self.bind_review(status)
+                self.save_claim(evidence_refs=[], review_refs=[])
+                with self.assertRaisesRegex(ValueError, "missing evidence"):
+                    validate(self.root)
+                self.save_claim(evidence_refs=[self.eid])
+                with self.assertRaisesRegex(ValueError, "missing matching review"):
+                    validate(self.root)
+                self.save_claim(review_refs=[self.rid])
+                validate(self.root)
+                self.save_claim(falsification_criteria="Revised criteria")
+                with self.assertRaisesRegex(ValueError, "missing matching review"):
+                    validate(self.root)
+                self.save_claim(falsification_criteria="Synthetic negative control")
+
+    def test_digest_vector(self):
+        self.bind_review()
+        # Independently calculated with Node.js crypto over sorted UTF-8 JSON.
+        expected = "ea98e81842d8a9d63c5477b429f4236bdfdcbf413d422d3b8e04f5dfaee0b3ba"
+        self.assertEqual(self.review["claim_sha256"], expected)
+        self.review["claim_sha256"] = expected
+        self.write(f"reviews/{self.rid}.json", self.review)
+        validate(self.root)
+
+    def test_evidence_metadata_binding(self):
+        for field, value in (("source_commit", "1" * 40),
+                             ("source_repository", "example/other"),
+                             ("kind", "measurement"),
+                             ("description", "Revised description")):
+            with self.subTest(field=field):
+                self.bind_review()
+                self.evidence[field] = value
+                self.write(f"evidence/{self.eid}.json", self.evidence)
+                with self.assertRaisesRegex(ValueError, "missing matching review"):
+                    validate(self.root)
+
+    def test_review_for_other_claim(self):
+        self.bind_review()
+        other = "CIR-01-C002"
+        self.write(f"claims/{other}.json",
+                   dict(self.claim, id=other, status="proposed", review_refs=[]))
+        self.review["claim_id"] = other
+        self.write(f"reviews/{self.rid}.json", self.review)
+        with self.assertRaisesRegex(ValueError, "invalid review"):
+            validate(self.root)
+
+    def test_unknown_review_reference(self):
+        self.save_claim(review_refs=[self.rid])
+        with self.assertRaisesRegex(ValueError, "invalid review"):
+            validate(self.root)
+
+    def test_review_for_unknown_claim(self):
+        self.bind_review()
+        self.review["claim_id"] = "CIR-01-C999"
+        self.write(f"reviews/{self.rid}.json", self.review)
+        with self.assertRaisesRegex(ValueError, "unknown claim"):
+            validate(self.root)
+
+    def test_file_symlink_outside_artifacts_inside_root(self):
+        self.add_evidence()
+        artifact = self.root / "artifacts/fixture.txt"
+        target = artifact.rename(self.root / "outside.txt")
+        artifact.symlink_to(target)
+        self.assertTrue(artifact.is_symlink())
+        with self.assertRaisesRegex(ValueError, "missing/unsafe artifact"):
+            validate(self.root)
+
+    def test_artifacts_directory_symlink_outside_root(self):
+        with tempfile.TemporaryDirectory() as external:
+            artifacts = self.root / "artifacts"
+            artifacts.rmdir()
+            artifacts.symlink_to(external, target_is_directory=True)
+            self.add_evidence()
+            target = (artifacts / "fixture.txt").resolve()
+            self.assertTrue(target.is_relative_to(artifacts.resolve()))
+            self.assertFalse(target.is_relative_to(self.root.resolve()))
+            with self.assertRaisesRegex(ValueError, "missing/unsafe artifact"):
+                validate(self.root)
+
 
 if __name__ == "__main__":
     unittest.main()
