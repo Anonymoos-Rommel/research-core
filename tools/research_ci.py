@@ -343,6 +343,91 @@ def aggregate_snapshots(index_path: Path, snapshot_args: list[str]) -> dict[str,
     return seal(aggregate, "aggregate_sha256")
 
 
+def verify_aggregate(value: Any) -> None:
+    verify_seal(value, "aggregate_sha256", "aggregate")
+    required = {"schema", "schema_version", "catalog_sha256", "status",
+                "projects", "records", "status_counts", "aggregate_sha256"}
+    if type(value) is not dict or set(value) != required:
+        raise ValueError("aggregate has missing or unknown fields")
+    if value.get("schema") != AGGREGATE_SCHEMA or value.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported aggregate schema")
+    if type(value.get("catalog_sha256")) is not str or not SHA256.fullmatch(value["catalog_sha256"]):
+        raise ValueError("invalid project catalog digest")
+    projects = value.get("projects")
+    if type(projects) is not list:
+        raise ValueError("aggregate projects must be an array")
+    by_id = {}
+    allowed_project_fields = {
+        "id", "repository", "status", "source_commit", "snapshot_sha256",
+        "raw_files", "error",
+    }
+    for project in projects:
+        if type(project) is not dict or not {"id", "repository", "status",
+                "source_commit", "snapshot_sha256"} <= set(project) or not set(project) <= allowed_project_fields:
+            raise ValueError("invalid aggregate project row")
+        pid = project["id"]
+        if type(pid) is not str or not re.fullmatch(r"CIR-0[1-5]", pid) or pid in by_id:
+            raise ValueError("duplicate or invalid aggregate project identity")
+        if type(project["repository"]) is not str or not project["repository"]:
+            raise ValueError("invalid aggregate repository")
+        if project["status"] not in {"VALID", "INVALID", "UNAVAILABLE"}:
+            raise ValueError("invalid project availability status")
+        if project["status"] == "VALID":
+            if not SHA40.fullmatch(project["source_commit"] or "") or not SHA256.fullmatch(project["snapshot_sha256"] or ""):
+                raise ValueError("valid project lacks revision or snapshot digest")
+            if type(project.get("raw_files")) is not list:
+                raise ValueError("valid project lacks raw file inventory")
+        elif project["source_commit"] is not None or project["snapshot_sha256"] is not None:
+            raise ValueError("invalid/unavailable project carries a pinned snapshot")
+        by_id[pid] = project
+    if set(by_id) != {f"CIR-0{i}" for i in range(1, 6)}:
+        raise ValueError("aggregate must retain all five declared projects")
+    expected_status = "COMPLETE" if all(row["status"] == "VALID" for row in by_id.values()) else "UNKNOWN"
+    if value.get("status") != expected_status:
+        raise ValueError("aggregate completeness status is inconsistent")
+    records = value.get("records")
+    if type(records) is not list:
+        raise ValueError("aggregate records must be an array")
+    identities = set()
+    counts: dict[str, dict[str, int]] = {}
+    order = []
+    for record in records:
+        required_record = {"project_id", "repository", "source_commit", "kind", "id",
+                           "status", "raw_path", "raw_sha256", "value"}
+        if type(record) is not dict or set(record) != required_record:
+            raise ValueError("invalid aggregate record")
+        pid = record["project_id"]
+        project = by_id.get(pid)
+        if project is None or project["status"] != "VALID":
+            raise ValueError("aggregate record belongs to invalid/unavailable project")
+        if record["repository"] != project["repository"] or record["source_commit"] != project["source_commit"]:
+            raise ValueError("aggregate record provenance mismatch")
+        if record["kind"] not in {"claim", "evidence", "review"} or not record["id"].startswith(pid + "-"):
+            raise ValueError("invalid aggregate record identity")
+        identity = (pid, record["kind"], record["id"])
+        if identity in identities:
+            raise ValueError("duplicate aggregate record identity")
+        identities.add(identity)
+        order.append(identity)
+        if type(record["value"]) is not dict or record["value"].get("id") != record["id"]:
+            raise ValueError("aggregate record value identity mismatch")
+        raw_path = safe_relative(record["raw_path"])
+        raw_inventory = {item["path"]: item["sha256"] for item in project["raw_files"]}
+        if raw_inventory.get(raw_path) != record["raw_sha256"]:
+            raise ValueError("aggregate record raw evidence mismatch")
+        status_key = {"claim": "status", "evidence": "kind", "review": "decision"}[record["kind"]]
+        if record["value"].get(status_key) != record["status"]:
+            raise ValueError("aggregate record status mismatch")
+        count_key = f"{record['kind']}.{status_key}"
+        counts.setdefault(count_key, {})
+        status = record["status"]
+        counts[count_key][status] = counts[count_key].get(status, 0) + 1
+    if order != sorted(order, key=lambda item: tuple(part.encode("utf-8") for part in item)):
+        raise ValueError("aggregate records are not deterministically ordered")
+    if value.get("status_counts") != counts:
+        raise ValueError("aggregate status counts do not match records")
+
+
 def _aggregate_records(aggregate: dict[str, Any]) -> dict[tuple[str, str, str], dict[str, Any]]:
     project_status = {row["id"]: row["status"] for row in aggregate.get("projects", [])}
     result = {}
@@ -356,10 +441,10 @@ def _aggregate_records(aggregate: dict[str, Any]) -> dict[tuple[str, str, str], 
 
 
 def build_delta(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
-    verify_seal(before, "aggregate_sha256", "before aggregate")
-    verify_seal(after, "aggregate_sha256", "after aggregate")
-    if before.get("schema") != AGGREGATE_SCHEMA or after.get("schema") != AGGREGATE_SCHEMA:
-        raise ValueError("unsupported aggregate schema")
+    verify_aggregate(before)
+    verify_aggregate(after)
+    if before.get("catalog_sha256") != after.get("catalog_sha256"):
+        raise ValueError("cannot compare aggregates from different project catalogs")
     b_projects = {row["id"]: row for row in before.get("projects", [])}
     a_projects = {row["id"]: row for row in after.get("projects", [])}
     source_revision_changes = []
