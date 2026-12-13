@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CIR-Research-Snapshot/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "project_id", "repository", "source_commit", "index_schema_version", "validation", "raw_files", "records", "snapshot_sha256"],
+  "properties": {
+    "schema": {"const": "CIR-Research-Snapshot/1"},
+    "schema_version": {"const": "1.0.0"},
+    "project_id": {"type": "string", "pattern": "^CIR-0[1-5]$"},
+    "repository": {"type": "string", "minLength": 1},
+    "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "index_schema_version": {"type": "string", "minLength": 1},
+    "validation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["result", "scope"],
+      "properties": {
+        "result": {"const": "PASS"},
+        "scope": {"const": "structural_and_local_integrity_only"}
+      }
+    },
+    "raw_files": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "id", "status", "raw_path", "raw_sha256", "value"],
+        "properties": {
+          "kind": {"enum": ["claim", "evidence", "review"]},
+          "id": {"type": "string", "minLength": 1},
+          "status": {"type": ["string", "null"]},
+          "raw_path": {"type": "string", "minLength": 1},
+          "raw_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "value": {"type": "object"}
+        }
+      }
+    },
+    "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}
