@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CIR-Research-Aggregate/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "catalog_sha256", "status", "projects", "records", "status_counts", "aggregate_sha256"],
+  "properties": {
+    "schema": {"const": "CIR-Research-Aggregate/1"},
+    "schema_version": {"const": "1.0.0"},
+    "catalog_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"enum": ["COMPLETE", "UNKNOWN"]},
+    "projects": {"type": "array", "items": {"type": "object"}},
+    "records": {"type": "array", "items": {"type": "object"}},
+    "status_counts": {"type": "object"},
+    "aggregate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}
