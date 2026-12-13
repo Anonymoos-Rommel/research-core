@@ -17,7 +17,9 @@ def fixture_catalog():
 
 def make_snapshot(project, records=None, revision=None):
     records = copy.deepcopy(records if records is not None else project["records"])
-    raw = []
+    metadata_path = "research.json"
+    metadata_value = {"id": project["id"], "schema_version": "0.1.0"}
+    raw = [{"path": metadata_path, "sha256": ci.digest_object(metadata_value)}]
     normalized = []
     for item in records:
         kind = item["record_kind"]
@@ -61,6 +63,59 @@ class ResearchCIContractTests(unittest.TestCase):
         for project, snapshot in zip(self.catalog["projects"], self.snapshots):
             self.assertEqual(len(project["source_commit"]), 40)
             ci.verify_snapshot(snapshot, project)
+
+    def test_versioned_schemas_and_artifact_readback(self):
+        for name, schema_id in (
+                ("research-snapshot.schema.json", ci.SNAPSHOT_SCHEMA),
+                ("research-aggregate.schema.json", ci.AGGREGATE_SCHEMA),
+                ("research-delta.schema.json", ci.DELTA_SCHEMA)):
+            schema = ci.load_json(ROOT / "schemas" / name)
+            self.assertEqual(schema["$id"], schema_id)
+            self.assertFalse(schema["additionalProperties"])
+        project = self.catalog["projects"][0]
+        snapshot = self.snapshots[0]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "snapshot.json"
+            ci.write_json(path, snapshot)
+            readback = ci.verify_snapshot_file(path, ROOT / "research-index.json",
+                                               project["repository"], project["source_commit"])
+            self.assertEqual(readback, snapshot)
+            with self.assertRaisesRegex(ValueError, "source revision"):
+                ci.verify_snapshot_file(path, ROOT / "research-index.json",
+                                        project["repository"], "0" * 40)
+
+    def test_snapshot_rejects_duplicate_ids_unknown_status_and_unknown_fields(self):
+        project = self.catalog["projects"][0]
+        duplicate = copy.deepcopy(self.snapshots[0])
+        duplicate["records"].append(copy.deepcopy(duplicate["records"][0]))
+        duplicate["snapshot_sha256"] = ci.digest_object({
+            key: value for key, value in duplicate.items() if key != "snapshot_sha256"})
+        with self.assertRaisesRegex(ValueError, "duplicate record identity"):
+            ci.verify_snapshot(duplicate, project)
+
+        invalid_status = copy.deepcopy(self.snapshots[0])
+        invalid_status["records"][0]["value"]["status"] = "unrecognized"
+        invalid_status["records"][0]["status"] = "unrecognized"
+        invalid_status["snapshot_sha256"] = ci.digest_object({
+            key: value for key, value in invalid_status.items() if key != "snapshot_sha256"})
+        with self.assertRaisesRegex(ValueError, "invalid or inconsistent"):
+            ci.verify_snapshot(invalid_status, project)
+
+        unknown = copy.deepcopy(self.snapshots[0])
+        unknown["surprise"] = True
+        unknown["snapshot_sha256"] = ci.digest_object({
+            key: value for key, value in unknown.items() if key != "snapshot_sha256"})
+        with self.assertRaisesRegex(ValueError, "missing or unknown fields"):
+            ci.verify_snapshot(unknown, project)
+
+    def test_snapshot_rejects_wrong_repository_even_with_valid_digest(self):
+        project = self.catalog["projects"][0]
+        wrong = copy.deepcopy(self.snapshots[0])
+        wrong["repository"] = "CentralInfraResearch/other"
+        wrong["snapshot_sha256"] = ci.digest_object({
+            key: value for key, value in wrong.items() if key != "snapshot_sha256"})
+        with self.assertRaisesRegex(ValueError, "project/repository mismatch"):
+            ci.verify_snapshot(wrong, project)
 
     def test_aggregate_is_deterministic_under_input_reordering(self):
         with tempfile.TemporaryDirectory() as temp:
