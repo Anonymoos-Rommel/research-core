@@ -359,6 +359,8 @@ def verify_aggregate(value: Any) -> None:
     if type(projects) is not list:
         raise ValueError("aggregate projects must be an array")
     by_id = {}
+    project_order = []
+    repositories = set()
     allowed_project_fields = {
         "id", "repository", "status", "source_commit", "snapshot_sha256",
         "raw_files", "error",
@@ -370,20 +372,43 @@ def verify_aggregate(value: Any) -> None:
         pid = project["id"]
         if type(pid) is not str or not re.fullmatch(r"CIR-0[1-5]", pid) or pid in by_id:
             raise ValueError("duplicate or invalid aggregate project identity")
-        if type(project["repository"]) is not str or not project["repository"]:
-            raise ValueError("invalid aggregate repository")
-        if project["status"] not in {"VALID", "INVALID", "UNAVAILABLE"}:
+        if type(project["repository"]) is not str or not project["repository"] or project["repository"] in repositories:
+            raise ValueError("invalid or duplicate aggregate repository")
+        repositories.add(project["repository"])
+        if type(project["status"]) is not str or project["status"] not in {"VALID", "INVALID", "UNAVAILABLE"}:
             raise ValueError("invalid project availability status")
         if project["status"] == "VALID":
-            if not SHA40.fullmatch(project["source_commit"] or "") or not SHA256.fullmatch(project["snapshot_sha256"] or ""):
+            if (type(project["source_commit"]) is not str or not SHA40.fullmatch(project["source_commit"])
+                    or type(project["snapshot_sha256"]) is not str
+                    or not SHA256.fullmatch(project["snapshot_sha256"])):
                 raise ValueError("valid project lacks revision or snapshot digest")
-            if type(project.get("raw_files")) is not list:
-                raise ValueError("valid project lacks raw file inventory")
-        elif project["source_commit"] is not None or project["snapshot_sha256"] is not None:
-            raise ValueError("invalid/unavailable project carries a pinned snapshot")
+            if type(project.get("raw_files")) is not list or "error" in project:
+                raise ValueError("valid project has invalid raw file inventory or error")
+            raw_paths = []
+            raw_seen = set()
+            for item in project["raw_files"]:
+                if type(item) is not dict or set(item) != {"path", "sha256"}:
+                    raise ValueError("invalid aggregate raw file entry")
+                path = safe_relative(item["path"])
+                if (path in raw_seen or type(item["sha256"]) is not str
+                        or not SHA256.fullmatch(item["sha256"])):
+                    raise ValueError("duplicate or invalid aggregate raw file digest")
+                raw_seen.add(path)
+                raw_paths.append(path)
+            if (raw_paths != sorted(raw_paths, key=lambda item: item.encode("utf-8"))
+                    or "research.json" not in raw_seen):
+                raise ValueError("aggregate raw file inventory is incomplete or unordered")
+        else:
+            if project["source_commit"] is not None or project["snapshot_sha256"] is not None:
+                raise ValueError("invalid/unavailable project carries a pinned snapshot")
+            if "raw_files" in project or type(project.get("error")) is not str or not project["error"]:
+                raise ValueError("invalid/unavailable project lacks a reason or carries raw files")
         by_id[pid] = project
+        project_order.append(pid)
     if set(by_id) != {f"CIR-0{i}" for i in range(1, 6)}:
         raise ValueError("aggregate must retain all five declared projects")
+    if project_order != sorted(project_order):
+        raise ValueError("aggregate projects are not deterministically ordered")
     expected_status = "COMPLETE" if all(row["status"] == "VALID" for row in by_id.values()) else "UNKNOWN"
     if value.get("status") != expected_status:
         raise ValueError("aggregate completeness status is inconsistent")
@@ -417,8 +442,14 @@ def verify_aggregate(value: Any) -> None:
         raw_inventory = {item["path"]: item["sha256"] for item in project["raw_files"]}
         if raw_inventory.get(raw_path) != record["raw_sha256"]:
             raise ValueError("aggregate record raw evidence mismatch")
-        status_key = {"claim": "status", "evidence": "kind", "review": "decision"}[record["kind"]]
-        if record["value"].get(status_key) != record["status"]:
+        status_key, allowed_status = {
+            "claim": ("status", {"proposed", "supported", "contradicted", "inconclusive", "withdrawn"}),
+            "evidence": ("kind", {"measurement", "test", "source", "counterexample", "other"}),
+            "review": ("decision", {"supported", "contradicted", "inconclusive"}),
+        }[record["kind"]]
+        status = record["status"]
+        if (type(status) is not str or status not in allowed_status
+                or record["value"].get(status_key) != status):
             raise ValueError("aggregate record status mismatch")
         count_key = f"{record['kind']}.{status_key}"
         counts.setdefault(count_key, {})
