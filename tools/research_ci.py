@@ -229,6 +229,19 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
             raise ValueError("record value identity mismatch")
 
 
+def verify_snapshot_file(path: Path, index_path: Path, repository: str,
+                        commit_sha: str) -> dict[str, Any]:
+    catalog = project_catalog(index_path)
+    expected = next((row for row in catalog if row["repository"] == repository), None)
+    if expected is None:
+        raise ValueError("repository is not in the pinned project catalog")
+    snapshot = load_json(path)
+    verify_snapshot(snapshot, expected)
+    if snapshot.get("source_commit") != commit_sha:
+        raise ValueError("snapshot source revision does not match expected commit")
+    return snapshot
+
+
 def aggregate_snapshots(index_path: Path, snapshot_args: list[str]) -> dict[str, Any]:
     catalog = project_catalog(index_path)
     by_id: dict[str, Path] = {}
@@ -380,8 +393,17 @@ def main() -> None:
     delta.add_argument("--before", type=Path, required=True)
     delta.add_argument("--after", type=Path, required=True)
     delta.add_argument("--output", type=Path, required=True)
+    verify = commands.add_parser("verify-snapshot")
+    verify.add_argument("--file", type=Path, required=True)
+    verify.add_argument("--project-index", type=Path, default=Path(__file__).resolve().parents[1] / "research-index.json")
+    verify.add_argument("--repository", required=True)
+    verify.add_argument("--commit", required=True)
     args = parser.parse_args()
     try:
+        if args.command == "verify-snapshot":
+            value = verify_snapshot_file(args.file, args.project_index, args.repository, args.commit)
+            print(f"PASS snapshot {value['project_id']} {value['source_commit']} {value['snapshot_sha256']}")
+            return
         if args.command == "snapshot":
             index = load_json(args.validated_index)
             value = build_snapshot(args.root, args.repository, args.commit, index,
