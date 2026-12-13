@@ -159,6 +159,8 @@ def build_snapshot(root: Path, repository: str, commit_sha: str,
             rel = f"{kind}/{value['id']}.json"
             if rel not in raw:
                 raise ValueError(f"raw record bytes missing: {rel}")
+            if load_json(root / rel) != value:
+                raise ValueError(f"validated index record does not match source bytes: {rel}")
             status = value.get("status", value.get("kind", value.get("decision", "unknown")))
             records.append({
                 "kind": kind[:-1],
