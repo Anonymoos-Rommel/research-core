@@ -166,6 +166,26 @@ class ResearchCIContractTests(unittest.TestCase):
             self.assertEqual(row["status"], "INVALID")
             self.assertEqual(aggregate["status"], "UNKNOWN")
 
+    def test_aggregate_rejects_malformed_raw_inventory_and_status(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            args = [write_snapshot(root, project["id"], snapshot)
+                    for project, snapshot in zip(self.catalog["projects"], self.snapshots)]
+            aggregate = ci.aggregate_snapshots(self.project_index, args)
+
+            corrupt_raw = copy.deepcopy(aggregate)
+            corrupt_raw["projects"][0]["raw_files"][0]["sha256"] = "bad"
+            corrupt_raw = ci.seal(corrupt_raw, "aggregate_sha256")
+            with self.assertRaisesRegex(ValueError, "raw file digest"):
+                ci.verify_aggregate(corrupt_raw)
+
+            corrupt_status = copy.deepcopy(aggregate)
+            corrupt_status["records"][0]["status"] = "made-up"
+            corrupt_status["records"][0]["value"]["status"] = "made-up"
+            corrupt_status = ci.seal(corrupt_status, "aggregate_sha256")
+            with self.assertRaisesRegex(ValueError, "record status"):
+                ci.verify_aggregate(corrupt_status)
+
     def test_duplicate_project_input_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "snapshot.json"
