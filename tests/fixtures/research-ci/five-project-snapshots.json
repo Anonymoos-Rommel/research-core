@@ -1,0 +1,11 @@
+{
+  "fixture_kind": "synthetic_conformance_only",
+  "note": "The project IDs/repository names and source commits are pinned references; all record payloads below are fabricated test data and are not CIR findings.",
+  "projects": [
+    {"id":"CIR-01","repository":"CentralInfraResearch/merkle-ci","source_commit":"1b848a77b0d19265e0bc80fad84e755895f6d878","records":[{"kind":"claim","id":"CIR-01-C001","status":"proposed","statement":"synthetic fixture only"}]},
+    {"id":"CIR-02","repository":"CentralInfraResearch/semantic-primitives","source_commit":"a6b983262ab10cf6868b71c71f5ae4b7d57af0bd","records":[{"kind":"claim","id":"CIR-02-C001","status":"proposed","statement":"synthetic fixture only"}]},
+    {"id":"CIR-03","repository":"CentralInfraResearch/semantic-state","source_commit":"e655f74328c416abc690fda1cd03dc59132b1061","records":[{"kind":"claim","id":"CIR-03-C001","status":"proposed","statement":"synthetic fixture only"}]},
+    {"id":"CIR-04","repository":"CentralInfraResearch/verifiable-state-transitions","source_commit":"ef02e8c771b9bad25f769c70b499ad5d11f04f1a","records":[{"kind":"claim","id":"CIR-04-C001","status":"proposed","statement":"synthetic fixture only"}]},
+    {"id":"CIR-05","repository":"CentralInfraResearch/agentic-engineering","source_commit":"bf90ea0304960939ebcaa1d5f7496988ec1520ba","records":[{"kind":"claim","id":"CIR-05-C001","status":"proposed","statement":"synthetic fixture only"}]}
+  ]
+}
