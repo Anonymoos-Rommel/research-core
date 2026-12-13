@@ -129,7 +129,7 @@ class ResearchCIContractTests(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertEqual(first["status"], "COMPLETE")
             self.assertEqual(len(first["projects"]), 5)
-            self.assertEqual(len(first["records"]), 5)
+            self.assertEqual(len(first["records"]), 7)
 
     def test_missing_and_corrupt_snapshots_remain_explicit_unknown(self):
         with tempfile.TemporaryDirectory() as temp:
