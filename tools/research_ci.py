@@ -85,14 +85,19 @@ def project_catalog(index_path: Path) -> list[dict[str, str]]:
         raise ValueError("project index has no project list")
     result = []
     seen = set()
+    repositories = set()
     for project in projects:
         if type(project) is not dict or set(project) != {"id", "repository", "stage"}:
             raise ValueError("invalid project index row")
         pid, repo = project["id"], project["repository"]
-        if type(pid) is not str or type(repo) is not str or pid in seen:
+        if (type(pid) is not str or not re.fullmatch(r"CIR-0[1-5]", pid)
+                or type(repo) is not str or not repo or pid in seen or repo in repositories):
             raise ValueError("invalid or duplicate project identity")
         seen.add(pid)
+        repositories.add(repo)
         result.append({"id": pid, "repository": repo})
+    if seen != {f"CIR-0{i}" for i in range(1, 6)}:
+        raise ValueError("P1 requires the five declared topic projects")
     return sorted(result, key=lambda row: row["id"].encode("utf-8"))
 
 
@@ -185,13 +190,18 @@ def build_snapshot(root: Path, repository: str, commit_sha: str,
 
 def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
     verify_seal(value, "snapshot_sha256", "snapshot")
+    required = {"schema", "schema_version", "project_id", "repository", "source_commit",
+                "index_schema_version", "validation", "raw_files", "records", "snapshot_sha256"}
+    if type(value) is not dict or set(value) != required:
+        raise ValueError("snapshot has missing or unknown fields")
     if value.get("schema") != SNAPSHOT_SCHEMA or value.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("unsupported snapshot schema")
-    if value.get("project_id") != expected["id"] or value.get("repository") != expected["repository"]:
+    project_id = expected["id"]
+    if value.get("project_id") != project_id or value.get("repository") != expected["repository"]:
         raise ValueError("snapshot project/repository mismatch")
     if type(value.get("source_commit")) is not str or not SHA40.fullmatch(value["source_commit"]):
         raise ValueError("snapshot source commit is not a full SHA")
-    if type(value.get("index_schema_version")) is not str:
+    if type(value.get("index_schema_version")) is not str or not value["index_schema_version"]:
         raise ValueError("snapshot index schema version missing")
     if value.get("validation") != {
             "result": "PASS", "scope": "structural_and_local_integrity_only"}:
@@ -199,7 +209,8 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
     raw_files = value.get("raw_files")
     if type(raw_files) is not list:
         raise ValueError("snapshot raw_files must be an array")
-    raw_seen = {}
+    raw_seen: dict[str, str] = {}
+    raw_order = []
     for item in raw_files:
         if type(item) is not dict or set(item) != {"path", "sha256"}:
             raise ValueError("invalid raw file digest entry")
@@ -207,26 +218,47 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
         if path in raw_seen or type(item["sha256"]) is not str or not SHA256.fullmatch(item["sha256"]):
             raise ValueError("duplicate or invalid raw file digest entry")
         raw_seen[path] = item["sha256"]
+        raw_order.append(path)
+    if raw_order != sorted(raw_order, key=lambda item: item.encode("utf-8")):
+        raise ValueError("raw file inventory is not deterministically ordered")
+    if "research.json" not in raw_seen:
+        raise ValueError("raw file inventory omits research.json")
     records = value.get("records")
     if type(records) is not list:
         raise ValueError("snapshot records must be an array")
     identities = set()
+    record_order = []
     for record in records:
-        if type(record) is not dict or set(record) != {"kind", "id", "status", "raw_path", "raw_sha256", "value"}:
+        if type(record) is not dict or set(record) != {
+                "kind", "id", "status", "raw_path", "raw_sha256", "value"}:
             raise ValueError("invalid snapshot record")
-        if record["kind"] not in {"claim", "evidence", "review"}:
+        kind, record_id = record["kind"], record["id"]
+        if kind not in {"claim", "evidence", "review"}:
             raise ValueError("invalid record kind")
-        if type(record["id"]) is not str or not record["id"]:
-            raise ValueError("invalid record ID")
-        identity = (record["kind"], record["id"])
+        if type(record_id) is not str or not record_id.startswith(project_id + "-"):
+            raise ValueError("invalid record ID for project")
+        identity = (kind, record_id)
         if identity in identities:
             raise ValueError("duplicate record identity")
         identities.add(identity)
+        record_order.append(identity)
         raw_path = safe_relative(record["raw_path"])
-        if raw_seen.get(raw_path) != record["raw_sha256"]:
+        expected_dir = {"claim": "claims", "evidence": "evidence", "review": "reviews"}[kind]
+        expected_path = expected_dir + "/" + record_id + ".json"
+        if raw_path != expected_path or raw_seen.get(raw_path) != record["raw_sha256"]:
             raise ValueError("record raw path/digest not present in raw file inventory")
-        if type(record["value"]) is not dict or record["value"].get("id") != record["id"]:
+        if type(record["value"]) is not dict or record["value"].get("id") != record_id:
             raise ValueError("record value identity mismatch")
+        status_key, allowed = {
+            "claim": ("status", {"proposed", "supported", "contradicted", "inconclusive", "withdrawn"}),
+            "evidence": ("kind", {"measurement", "test", "source", "counterexample", "other"}),
+            "review": ("decision", {"supported", "contradicted", "inconclusive"}),
+        }[kind]
+        status = record["value"].get(status_key)
+        if status not in allowed or record["status"] != status:
+            raise ValueError("invalid or inconsistent record status")
+    if record_order != sorted(record_order, key=lambda item: (item[0].encode("utf-8"), item[1].encode("utf-8"))):
+        raise ValueError("snapshot records are not deterministically ordered")
 
 
 def verify_snapshot_file(path: Path, index_path: Path, repository: str,
