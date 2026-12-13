@@ -15,6 +15,15 @@ def fixture_catalog():
     return ci.load_json(ROOT / "tests/fixtures/research-ci/five-project-snapshots.json")
 
 
+def write_project_index(path):
+    projects = [
+        {"id": item["id"], "repository": item["repository"], "stage": "proposal"}
+        for item in fixture_catalog()["projects"]
+    ]
+    ci.write_json(path, {"schema_version": "0.1.0", "projects": projects})
+    return path
+
+
 def make_snapshot(project, records=None, revision=None):
     records = copy.deepcopy(records if records is not None else project["records"])
     metadata_path = "research.json"
@@ -58,6 +67,11 @@ class ResearchCIContractTests(unittest.TestCase):
     def setUp(self):
         self.catalog = fixture_catalog()
         self.snapshots = [make_snapshot(project) for project in self.catalog["projects"]]
+        self.catalog_tmp = tempfile.TemporaryDirectory()
+        self.project_index = write_project_index(Path(self.catalog_tmp.name) / "research-index.json")
+
+    def tearDown(self):
+        self.catalog_tmp.cleanup()
 
     def test_pinned_five_project_fixture_is_explicitly_synthetic(self):
         self.assertEqual(self.catalog["fixture_kind"], "synthetic_conformance_only")
@@ -79,11 +93,11 @@ class ResearchCIContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "snapshot.json"
             ci.write_json(path, snapshot)
-            readback = ci.verify_snapshot_file(path, ROOT / "research-index.json",
+            readback = ci.verify_snapshot_file(path, self.project_index,
                                                project["repository"], project["source_commit"])
             self.assertEqual(readback, snapshot)
             with self.assertRaisesRegex(ValueError, "source revision"):
-                ci.verify_snapshot_file(path, ROOT / "research-index.json",
+                ci.verify_snapshot_file(path, self.project_index,
                                         project["repository"], "0" * 40)
 
     def test_snapshot_rejects_duplicate_ids_unknown_status_and_unknown_fields(self):
@@ -124,8 +138,8 @@ class ResearchCIContractTests(unittest.TestCase):
             root = Path(temp)
             args = [write_snapshot(root, project["id"], snapshot)
                     for project, snapshot in zip(self.catalog["projects"], self.snapshots)]
-            first = ci.aggregate_snapshots(ROOT / "research-index.json", args)
-            second = ci.aggregate_snapshots(ROOT / "research-index.json", list(reversed(args)))
+            first = ci.aggregate_snapshots(self.project_index, args)
+            second = ci.aggregate_snapshots(self.project_index, list(reversed(args)))
             self.assertEqual(first, second)
             self.assertEqual(first["status"], "COMPLETE")
             self.assertEqual(len(first["projects"]), 5)
@@ -136,7 +150,7 @@ class ResearchCIContractTests(unittest.TestCase):
             root = Path(temp)
             args = [write_snapshot(root, project["id"], snapshot)
                     for project, snapshot in zip(self.catalog["projects"][:4], self.snapshots[:4])]
-            aggregate = ci.aggregate_snapshots(ROOT / "research-index.json", args)
+            aggregate = ci.aggregate_snapshots(self.project_index, args)
             row = next(project for project in aggregate["projects"] if project["id"] == "CIR-05")
             self.assertEqual(row["status"], "UNAVAILABLE")
             self.assertEqual(aggregate["status"], "UNKNOWN")
@@ -147,7 +161,7 @@ class ResearchCIContractTests(unittest.TestCase):
             args = [f"CIR-01={root / 'bad.json'}"] + [
                 write_snapshot(root, project["id"], snapshot)
                 for project, snapshot in zip(self.catalog["projects"][1:], self.snapshots[1:])]
-            aggregate = ci.aggregate_snapshots(ROOT / "research-index.json", args)
+            aggregate = ci.aggregate_snapshots(self.project_index, args)
             row = next(project for project in aggregate["projects"] if project["id"] == "CIR-01")
             self.assertEqual(row["status"], "INVALID")
             self.assertEqual(aggregate["status"], "UNKNOWN")
@@ -157,14 +171,14 @@ class ResearchCIContractTests(unittest.TestCase):
             path = Path(temp) / "snapshot.json"
             ci.write_json(path, self.snapshots[0])
             with self.assertRaisesRegex(ValueError, "duplicate or empty"):
-                ci.aggregate_snapshots(ROOT / "research-index.json",
+                ci.aggregate_snapshots(self.project_index,
                                        [f"CIR-01={path}", f"CIR-01={path}"])
 
     def test_delta_reports_add_change_remove_review_and_source_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             before_args = [write_snapshot(Path(temp), project["id"], snapshot)
                            for project, snapshot in zip(self.catalog["projects"], self.snapshots)]
-            before = ci.aggregate_snapshots(ROOT / "research-index.json", before_args)
+            before = ci.aggregate_snapshots(self.project_index, before_args)
 
             changed_project = copy.deepcopy(self.catalog["projects"][0])
             changed_records = [
@@ -179,7 +193,7 @@ class ResearchCIContractTests(unittest.TestCase):
                                              "9" * 40)] + self.snapshots[1:]
             after_args = [write_snapshot(Path(temp), project["id"], snapshot)
                           for project, snapshot in zip(self.catalog["projects"], after_snapshots)]
-            after = ci.aggregate_snapshots(ROOT / "research-index.json", after_args)
+            after = ci.aggregate_snapshots(self.project_index, after_args)
             delta = ci.build_delta(before, after)
             self.assertEqual(len(delta["added"]), 1)
             self.assertEqual(len(delta["changed"]), 2)
@@ -192,10 +206,10 @@ class ResearchCIContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             before_args = [write_snapshot(Path(temp), project["id"], snapshot)
                            for project, snapshot in zip(self.catalog["projects"], self.snapshots)]
-            before = ci.aggregate_snapshots(ROOT / "research-index.json", before_args)
+            before = ci.aggregate_snapshots(self.project_index, before_args)
             after_args = [write_snapshot(Path(temp), project["id"], snapshot)
                           for project, snapshot in zip(self.catalog["projects"][1:], self.snapshots[1:])]
-            after = ci.aggregate_snapshots(ROOT / "research-index.json", after_args)
+            after = ci.aggregate_snapshots(self.project_index, after_args)
             delta = ci.build_delta(before, after)
             self.assertEqual(delta["incomplete_projects"], ["CIR-01"])
             self.assertEqual(delta["removed"], [])
@@ -222,13 +236,13 @@ class ResearchCIContractTests(unittest.TestCase):
                          "validation": "structural_and_local_integrity_only"}
             snapshot = ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
                                          commit, validated,
-                                         ci.project_catalog(ROOT / "research-index.json"))
+                                         ci.project_catalog(self.project_index))
             ci.verify_snapshot(snapshot, {"id": "CIR-01",
                                           "repository": "CentralInfraResearch/merkle-ci"})
             with self.assertRaisesRegex(ValueError, "revision mismatch"):
                 ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
                                   "0" * 40, validated,
-                                  ci.project_catalog(ROOT / "research-index.json"))
+                                  ci.project_catalog(self.project_index))
 
 
 if __name__ == "__main__":
