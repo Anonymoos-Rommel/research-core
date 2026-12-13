@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CIR-Research-Delta/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "before_aggregate_sha256", "after_aggregate_sha256", "incomplete_projects", "source_revision_changes", "added", "changed", "removed", "review_status_changes", "delta_sha256"],
+  "properties": {
+    "schema": {"const": "CIR-Research-Delta/1"},
+    "schema_version": {"const": "1.0.0"},
+    "before_aggregate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "after_aggregate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "incomplete_projects": {"type": "array", "items": {"type": "string"}},
+    "source_revision_changes": {"type": "array", "items": {"type": "object"}},
+    "added": {"type": "array", "items": {"type": "object"}},
+    "changed": {"type": "array", "items": {"type": "object"}},
+    "removed": {"type": "array", "items": {"type": "object"}},
+    "review_status_changes": {"type": "array", "items": {"type": "object"}},
+    "delta_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

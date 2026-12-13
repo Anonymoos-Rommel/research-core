@@ -9,3 +9,8 @@ Shared infrastructure, not a sixth research project. Schema 0.1.0 is a starting 
 - [CIR-05 — Evidence-Gated Agentic Engineering](https://github.com/CentralInfraResearch/agentic-engineering)
 
 See POLICY.md and mcp/contract.md. No live MCP endpoint or DOI automation is deployed by this bootstrap.
+
+
+## Research CI P1
+
+The deterministic offline snapshot, aggregation, and delta contract is documented in [RESEARCH_CI_P1.md](RESEARCH_CI_P1.md). The implementation and versioned schemas are under `tools/research_ci.py` and `schemas/research-*.schema.json`.
