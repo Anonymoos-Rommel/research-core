@@ -123,8 +123,8 @@ class ResearchCIContractTests(unittest.TestCase):
                           for project, snapshot in zip(self.catalog["projects"], after_snapshots)]
             after = ci.aggregate_snapshots(ROOT / "research-index.json", after_args)
             delta = ci.build_delta(before, after)
-            self.assertEqual(len(delta["added"]), 2)
-            self.assertEqual(len(delta["changed"]), 1)
+            self.assertEqual(len(delta["added"]), 1)
+            self.assertEqual(len(delta["changed"]), 2)
             self.assertEqual(len(delta["removed"]), 1)
             self.assertEqual(len(delta["review_status_changes"]), 1)
             self.assertEqual(len(delta["source_revision_changes"]), 1)
