@@ -244,6 +244,12 @@ class ResearchCIContractTests(unittest.TestCase):
                                   "0" * 40, validated,
                                   ci.project_catalog(self.project_index))
 
+            stale = copy.deepcopy(validated)
+            stale["claims"][0]["statement"] = "different indexed content"
+            with self.assertRaisesRegex(ValueError, "validated index record does not match source bytes"):
+                ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
+                                  commit, stale, ci.project_catalog(self.project_index))
+
 
 if __name__ == "__main__":
     unittest.main()
