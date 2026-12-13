@@ -32,6 +32,8 @@ def make_snapshot(project, records=None, revision=None):
         normalized.append({"kind": kind, "id": value["id"],
                            "status": value.get(status_key, "unknown"),
                            "raw_path": path, "raw_sha256": raw_sha, "value": value})
+    raw.sort(key=lambda item: item["path"].encode("utf-8"))
+    normalized.sort(key=lambda item: (item["kind"].encode("utf-8"), item["id"].encode("utf-8")))
     snapshot = {
         "schema": ci.SNAPSHOT_SCHEMA,
         "schema_version": ci.SCHEMA_VERSION,
