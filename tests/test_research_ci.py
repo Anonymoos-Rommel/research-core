@@ -19,8 +19,9 @@ def make_snapshot(project, records=None, revision=None):
     records = copy.deepcopy(records if records is not None else project["records"])
     raw = []
     normalized = []
-    for value in records:
-        kind = value["kind"]
+    for item in records:
+        kind = item["record_kind"]
+        value = item["value"]
         plural = {"claim": "claims", "evidence": "evidence", "review": "reviews"}[kind]
         path = f"{plural}/{value['id']}.json"
         raw_sha = ci.digest_object(value)
@@ -110,12 +111,12 @@ class ResearchCIContractTests(unittest.TestCase):
 
             changed_project = copy.deepcopy(self.catalog["projects"][0])
             changed_records = [
-                {"kind": "claim", "id": "CIR-01-C001", "status": "supported",
-                 "statement": "synthetic changed claim"},
-                {"kind": "claim", "id": "CIR-01-C002", "status": "proposed",
-                 "statement": "synthetic added claim"},
-                {"kind": "review", "id": "CIR-01-R001", "claim_id": "CIR-01-C001",
-                 "decision": "supported", "rationale": "synthetic review"},
+                {"record_kind": "claim", "value": {"id": "CIR-01-C001", "status": "supported",
+                                                   "statement": "synthetic changed claim"}},
+                {"record_kind": "claim", "value": {"id": "CIR-01-C002", "status": "proposed",
+                                                   "statement": "synthetic added claim"}},
+                {"record_kind": "review", "value": {"id": "CIR-01-R001", "claim_id": "CIR-01-C001",
+                                                    "decision": "supported", "rationale": "synthetic review"}},
             ]
             after_snapshots = [make_snapshot(changed_project, changed_records,
                                              "9" * 40)] + self.snapshots[1:]
