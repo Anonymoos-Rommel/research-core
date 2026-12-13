@@ -159,6 +159,7 @@ def build_snapshot(root: Path, repository: str, commit_sha: str,
                 "kind": kind[:-1],
                 "id": value["id"],
                 "status": status,
+                "raw_path": rel,
                 "raw_sha256": raw[rel],
                 "value": value,
             })
@@ -198,20 +199,20 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
     raw_files = value.get("raw_files")
     if type(raw_files) is not list:
         raise ValueError("snapshot raw_files must be an array")
-    raw_seen = set()
+    raw_seen = {}
     for item in raw_files:
         if type(item) is not dict or set(item) != {"path", "sha256"}:
             raise ValueError("invalid raw file digest entry")
         path = safe_relative(item["path"])
         if path in raw_seen or type(item["sha256"]) is not str or not SHA256.fullmatch(item["sha256"]):
             raise ValueError("duplicate or invalid raw file digest entry")
-        raw_seen.add(path)
+        raw_seen[path] = item["sha256"]
     records = value.get("records")
     if type(records) is not list:
         raise ValueError("snapshot records must be an array")
     identities = set()
     for record in records:
-        if type(record) is not dict or set(record) != {"kind", "id", "status", "raw_sha256", "value"}:
+        if type(record) is not dict or set(record) != {"kind", "id", "status", "raw_path", "raw_sha256", "value"}:
             raise ValueError("invalid snapshot record")
         if record["kind"] not in {"claim", "evidence", "review"}:
             raise ValueError("invalid record kind")
@@ -221,8 +222,9 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
         if identity in identities:
             raise ValueError("duplicate record identity")
         identities.add(identity)
-        if record["raw_sha256"] not in {item["sha256"] for item in raw_files}:
-            raise ValueError("record raw digest not present in raw file inventory")
+        raw_path = safe_relative(record["raw_path"])
+        if raw_seen.get(raw_path) != record["raw_sha256"]:
+            raise ValueError("record raw path/digest not present in raw file inventory")
         if type(record["value"]) is not dict or record["value"].get("id") != record["id"]:
             raise ValueError("record value identity mismatch")
 
