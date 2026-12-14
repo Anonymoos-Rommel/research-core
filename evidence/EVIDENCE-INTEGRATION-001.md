@@ -68,3 +68,20 @@ The previous malformed intermediate cross-summary commit is not present in the c
 - CIR-05 retries, child follow-ups and attempts remain grouped under root job families; 84 roots are a dated index, not the lifetime task population.
 
 The linked graph contains the 31-row crosswalk and 35 source records. The five topic PRs contain the detailed dossiers and bilingual manuscript updates. This package is a scientific integration proposal, not scientific acceptance.
+
+
+## CIR-LITERATURE-REVIEW-001 — latest topic main snapshots
+
+This section records the later literature-review integration and supplements the earlier evidence-integration baseline above. It does not replace that historical record. Each post-merge workflow checked out the listed exact main commit, built and uploaded its snapshot, and completed the integrity workflow successfully. Artifact ZIP digests come from the GitHub Actions artifact API; snapshot seal digests come from the downloaded `research-snapshot.json`. These are different objects.
+
+| Topic | Approved PR HEAD | Main merge SHA / snapshot source commit | Post-merge CI | Artifact ID | Artifact ZIP SHA-256 | Snapshot seal SHA-256 |
+|---|---|---|---|---:|---|---|
+| CIR-01 | `ed5004634a9625c9a942a1ff0b5e800170cd7cac` | `4cc2a1c2a5c6cb48a2e4d4552a4c107bcdf8b881` | [49392203011 PASS](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49392203011) | `16809876957` | `93cbf3b1ad4b42e827d194cc4c92d7694a32f4970eeaa077b1d484ff43752c4f` | `1e8b198893d129354d4cae8604093225684b4cc2c8fc35c39efadb7e8ad93a53` |
+| CIR-02 | `e28918b2a457991cf432f4b3e1ece1b39f9a4dbd` | `22b60ae7d0f50669191b52e49cc38a1c404aeae0` | [49392494052 PASS](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49392494052) | `16807559578` | `35479cddc70b23aed335e6fedd47a335fddaf1040a329a4d001d84d45c02beb0` | `fd9da024022ad1730a55a270935434d200b9329512e7c2edd4285b4dbe979062` |
+| CIR-03 | `b47dc7bffa849b157f8f3eeec44458b27d7176fb` | `3e2e05309a8d745d4977f725710ca2a5a643a181` | [49392733627 PASS](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49392733627) | `16809522702` | `6e54aebeaad4fcb701d6ffb9703b1a5b2cd96eb80295f4842d9a92a6c68accb5` | `29247158dd69cc0181f59c538dd6b39ca583bebd5a8c7f2b5f5787c029e4e5b0` |
+| CIR-04 | `72c2abc134f00f78b3e2fe3ccf45400f4d9e5b7d` | `cd66d62880cd1b399e686afe2507c0c6ede4430e` | [49392752953 PASS](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49392752953) | `16808739825` | `015bd58e1502c574a6ed5f1d8fdbed1e45c2719034c6a198f1b3efffa65f9194` | `233293d2c1c6e5c7b4bd39f2cc6b4084e6c7c7648d600683cde8dbe2bd18400e` |
+| CIR-05 | `8fef99b3e00388be2219483f3a9b81bf433b58fd` | `196988a5ddae0957a75e5171ea485e2253913376` | [49392773388 PASS](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49392773388) | `16808719721` | `bfee59a292b7b04ee12457cd48aeddd69508fba464f743307433ecba899c0d41` | `f3f72c92c4e34dd01510def3cd5eccc562824b4c3357470e8dda6f7d8eca574c` |
+
+The five downloaded snapshot JSONs all name the corresponding main merge SHA as `source_commit`, report validation `PASS` with scope `structural_and_local_integrity_only`, contain one claim and one evidence record, retain claim status `proposed`, and resolve the claim's evidence reference. The contents were parsed and checked against the exact topic and commit; this is not scientific validation of the records or claims.
+
+The live Research MCP `latest` query was not invoked or available through the connected tools in this session. Its status remains **UNVERIFIED**. The project catalog is unchanged; the service implementation dynamically resolves current main snapshots, but that source inspection does not substitute for an end-to-end live MCP query.
