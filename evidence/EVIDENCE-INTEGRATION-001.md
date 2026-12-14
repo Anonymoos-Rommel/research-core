@@ -1,6 +1,6 @@
 # EVIDENCE-INTEGRATION-001 — cross-repository package
 
-**State:** review package prepared; no merge. All five topic claims remain proposed.
+**State:** the five topic manuscript/evidence PRs are integrated on their main branches; post-merge snapshot acceptance is recorded below. All five topic claims remain proposed.
 
 ## Topic packages
 
@@ -34,17 +34,21 @@ Two failures were distinct. Run [#49254174068](https://github.com/CentralInfraRe
 
 Run [#49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866) on HEAD `cc8e9f1edbaea9bdde2174926a79e92ff52225de` failed earlier at `CIR-05-E001: digest mismatch`; snapshot creation, upload and readback were skipped. The exact dossier blob bytes were hashed and the evidence envelope digest was corrected to `1db2bae2fd5583d03bd30d91cb528981a1ae0c194462116f0031703445768bc4`, without changing dossier contents. CIR-02 had the same envelope/artifact digest mismatch; its exact blob bytes were recomputed as `b2df516633902fb077025692e17fd9c3595382d1fceeca95be7417c7f4f04fb0` and recorded. Both topics now pass their unchanged digest validation.
 
-### Integrated snapshot acceptance
-All five current topic PR workflows passed the pinned Core regressions, topic validation, deterministic snapshot creation, same-run artifact readback and exact revision verification. Claim statuses remain proposed; each run reports one claim and one evidence record, with no review records. Current snapshot details:
+### Post-merge snapshot acceptance
 
-| Topic | Topic HEAD | CI run | Artifact ID | Artifact ZIP SHA-256 | Snapshot SHA-256 |
-|---|---|---:|---:|---|---|
-| CIR-01 | `c6b800806d94475eeb361851a5b97f387e61edda` | [49271057125](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49271057125) | `16742073320` | `6d9e2b75338a8ae9d8a16b0880364db220307886bf725d2f159e02f675cc34df` | `12d85ee9afcb9ce18b96c55b5ea0f6fb3af3f7243bec4170461e331baa135208` |
-| CIR-02 | `698245c7c9c7ffa2110b028fe33f1bdd436be0ad` | [49271254195](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49271254195) | `16742738319` | `5809b1467ad4402edacccbea30a6da743e0457e6e4907fe8455f54ccc6793469` | `1b29ec089a9ab6093ac11dc3cddb799c69f69511b8c9a69642b8c687a0016f8e` |
-| CIR-03 | `b67c1336512e730766f8c5f871881188dd91e270` | [49271051308](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49271051308) | `16741299942` | `96b6b08b7d2af8f2d2338079b7fab53c3a3f9a17df6f7809fd49df3dd64d2f3e` | `9b537a8329c933f43e0bf17b72ded3ee3adf43f576a591fa3ed6e0900e97601` |
-| CIR-04 | `cc3396d7268e06a96e008d0797c6aa60dc767b3b` | [49271048464](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49271048464) | `16742626430` | `07c7a43b304a23f23a7c8a28d36cbd033123e60b4473021cb2beef828b84c336` | `71de88df6a654468b3fed0886648155a15b2a5dffcce13ca42736b5593304882` |
-| CIR-05 | `988139f9c01ca13c54226d63121a4c2bcc02cc31` | [49271057983](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49271057983) | `16743235017` | `348635059f8ad979a364eabf4174417c6fcc019d74122fae79ca83dd40a98ca2` | `ead160413158cbb1dae068674e03175a783ff6cbb8a01e70ddbd8932c9d67345` |
+Each topic PR was merged from the exact owner-approved HEAD using a merge commit. The resulting main commit triggered the Research integrity workflow. For every run, the CI job checked out the exact main revision, built the deterministic snapshot, uploaded it, then read back the exact artifact and verified its snapshot seal. The Actions artifact API reports the ZIP digest separately from the snapshot seal digest.
 
+| Topic | Accepted PR HEAD | Main merge SHA | Post-merge CI | Artifact ID | Artifact ZIP SHA-256 | Snapshot seal SHA-256 |
+|---|---|---|---|---:|---|---|
+| CIR-01 | `1e3bc5b649763ab95dfb34e7c41be6d86e1d56bd` | `6c02d54980b9608873eaceecbc6f0e134109ee37` | [49366304232 PASS](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49366304232) | `16797231603` | `a1dc173e8458ac5ef41681c1fdd5ae878eb468e28de468792a12801bd891d188` | `17e09017ef551526601a433f5178e330cb6c5a28faccf60f0d3d1bfea0aff01b` |
+| CIR-02 | `5ffbdde6e80b1c408197c085e5055eb1a6aa79a9` | `0de4b72c6363784fcb67c10691e8bb17820a8e91` | [49366683040 PASS](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49366683040) | `16797791466` | `f17584cdb14096bf2d11db55165e91f69b5fcdfa6131f3d5ff85e22ef0242bf1` | `b2e5a84c69a13563ea59a37fff92c6d316d37484834730d992e99f1a27742afb` |
+| CIR-03 | `50d6ac306572240dddc4ae6ff2b17fa44c602dbd` | `3ef79416b3ea3a641d1cfecba8f3684ed70a37d1` | [49366872217 PASS](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49366872217) | `16797032373` | `2d0040490d2f3574e8abbef5ace8fc8b13406d240e1384803f63d6121ffa9ffa` | `0d817634bd5af54a768311ba5e0ec4c712429cbbe6b3de23bcfaf140d714eea3` |
+| CIR-04 | `46c27111238aae2a92b559ede0d10d9570abf15e` | `435d6f9c0dad2146dce146639e57bacedcad1a03` | [49367033903 PASS](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49367033903) | `16798797177` | `cd917a03b54dc57825acd32ac697548b916531e57952bd65df20edd2943c0065` | `ac6ccfaf1831f6b598c73049895ea503bf6e885ccf2c885f81ab316bb82fa88a` |
+| CIR-05 | `cda091892ba8e551c17b05bf926ddc42511d72e2` | `dce24a968f194b8cf1dff3ba00b26cc2226796e7` | [49367220607 PASS](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49367220607) | `16797873357` | `5043a9ec7901bf7d7d6955ac74079705f145c6ec704ff3bc513d5efe85bc17a7` | `1957dc2f741086f0e5b22d4cdd7cf3cb87adab2d73e510adabfdfe95bc8c2f84` |
+
+The CI logs contain a `PASS artifact readback` record for all five exact merge commits. The artifact ZIP digest and snapshot seal digest identify different objects and must not be conflated.
+
+The live CentralInfraResearch MCP `latest` query was not available to this integration session; its state is therefore **UNVERIFIED**. The five topic CI readbacks are verified independently of that service.
 The previous malformed intermediate cross-summary commit is not present in the current branch tree: the corrected file was rebuilt from the prior full content, and this update replaces only the five topic rows and blocker section. The 35 evidence records and 31 crosswalk rows remain in the existing graph; no graph node or scientific claim was changed in this remediation.
 
 ## Research boundaries
