@@ -6,11 +6,11 @@
 
 | Topic | Draft PR | Base SHA | Head SHA | CI |
 |---|---|---|---|---|
-| CIR-01 | https://github.com/CentralInfraResearch/merkle-ci/pull/10 | `0746e887d9a2bc8349a2b4b536c6ac185ae1b450` | `2364df5f870864dc8694d3de23a89b593571e644` | [FAIL #49255646044](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49255646044): invalid record kind |
-| CIR-02 | https://github.com/CentralInfraResearch/semantic-primitives/pull/7 | `693e18edf4517191c1c427a3a12b03068092e3ae` | `a5ed1c7eecb89ddc53bb66718cdc504b559c1e2d` | [FAIL #49255667768](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49255667768): invalid record kind |
-| CIR-03 | https://github.com/CentralInfraResearch/semantic-state/pull/7 | `71ac520492803227513ae5114d2d26ebb64cdc4e` | `1620af2deb1875df73701487388f0f24d1cbd5ed` | [FAIL #49255673566](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49255673566): invalid record kind |
-| CIR-04 | https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7 | `58a0c4ab2c3df25337b948617d170ac5fde2d906` | `0ef5f1e640e764eb2426a635085ab60849a1206e` | [FAIL #49255681243](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49255681243): invalid record kind |
-| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `cc8e9f1edbaea9bdde2174926a79e92ff52225de` | [FAIL #49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866): artifact readback returned zero items; cause UNKNOWN |
+| CIR-01 | https://github.com/CentralInfraResearch/merkle-ci/pull/10 | `0746e887d9a2bc8349a2b4b536c6ac185ae1b450` | `c6b800806d94475eeb361851a5b97f387e61edda` | [PASS #49271057125](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49271057125) |
+| CIR-02 | https://github.com/CentralInfraResearch/semantic-primitives/pull/7 | `693e18edf4517191c1c427a3a12b03068092e3ae` | `698245c7c9c7ffa2110b028fe33f1bdd436be0ad` | [PASS #49271254195](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49271254195) |
+| CIR-03 | https://github.com/CentralInfraResearch/semantic-state/pull/7 | `71ac520492803227513ae5114d2d26ebb64cdc4e` | `b67c1336512e730766f8c5f871881188dd91e270` | [PASS #49271051308](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49271051308) |
+| CIR-04 | https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7 | `58a0c4ab2c3df25337b948617d170ac5fde2d906` | `cc3396d7268e06a96e008d0797c6aa60dc767b3b` | [PASS #49271048464](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49271048464) |
+| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `988139f9c01ca13c54226d63121a4c2bcc02cc31` | [PASS #49271057983](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49271057983) |
 
 Each package adds one schema-conforming evidence envelope and digest-bound dossier artifact, updates the claim's evidence reference without changing status, edits both manuscript languages, and adds a draft next-study protocol. The envelope digest covers the dossier file bytes only; it is not the raw source-artifact digest. Unknown raw digests remain explicitly UNKNOWN.
 
@@ -22,9 +22,30 @@ The current evidence schema can represent the basic envelope (ID, description, a
 
 The historical report contains 31 evidence-matrix rows; its original graph listed 24 source nodes. These counts used different units and did leave source items without explicit graph nodes. The revised graph adds 11 pinned or explicitly partially pinned source nodes, for 35 nodes, and a crosswalk maps all 31 report rows to source IDs. Several rows bundle multiple files/runs; some source nodes occur in multiple rows. The number of graph nodes is not a count of independent studies. The previous report's 24-node graph has not been overwritten; this package carries the expanded, row-reconciled graph.
 
-## CI blocker
+## RESEARCH-INFRA-REMEDIATION-001
 
-Four topic runs reach snapshot readback and fail with invalid record kind. In the pinned P1 builder (research-core commit 5e9d787183be08386d1c8386f83b164577222aa0), the record category is derived with kind[:-1]; for the evidence folder this yields evidenc, which the snapshot verifier rejects. The CIR-05 run has a distinct transport/service symptom: upload succeeded, while same-run download reported zero artifacts for the returned ID. Its cause is UNKNOWN. No implementation change was made under the task's no-implementation constraint. The topic PRs are consequently draft and not merge-ready.
+### Shared snapshot builder
+The pinned builder at the original Core revision derived record kinds with `kind[:-1]`; the directory name `evidence` therefore became the unsupported kind `evidenc`. Research Core PR #11 fixes this with an explicit directory-to-kind mapping, a reverse verifier mapping, shared status contracts, and rejection of unknown validated-index fields. The fix is at HEAD `9d24cf7cccf3e511d2c03898ed32008d59b44ad8`; CI [#49270515060](https://github.com/CentralInfraResearch/research-core/actions/runs/49270515060) passed 52 tests and 18/18 targeted mutations. The first run exposed a malformed test fixture missing the evidence artifact path; that fixture was corrected and the successful CI uses the corrected HEAD.
+
+The topic workflows pin this exact proposed Core revision and run its tests in a dedicated virtual environment with the pinned `mcp==2.3.0` dependency. An initial direct install was invisible to Python isolated mode (`-I`) and correctly failed with `ModuleNotFoundError`; using the venv interpreter preserved isolated execution and the full test suite.
+
+### CIR-05 readback and evidence digest
+Two failures were distinct. Run [#49254174068](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49254174068) on older HEAD `0b91e1a4f56dcc6ade866f6b887f8a1c0b76399f` uploaded artifact `16733798714`; the immediate same-run download reported zero artifacts, while a later Actions API query listed the same artifact under that run and HEAD. The root cause remains UNKNOWN. No retry or gate relaxation was added.
+
+Run [#49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866) on HEAD `cc8e9f1edbaea9bdde2174926a79e92ff52225de` failed earlier at `CIR-05-E001: digest mismatch`; snapshot creation, upload and readback were skipped. The exact dossier blob bytes were hashed and the evidence envelope digest was corrected to `1db2bae2fd5583d03bd30d91cb528981a1ae0c194462116f0031703445768bc4`, without changing dossier contents. CIR-02 had the same envelope/artifact digest mismatch; its exact blob bytes were recomputed as `b2df516633902fb077025692e17fd9c3595382d1fceeca95be7417c7f4f04fb0` and recorded. Both topics now pass their unchanged digest validation.
+
+### Integrated snapshot acceptance
+All five current topic PR workflows passed the pinned Core regressions, topic validation, deterministic snapshot creation, same-run artifact readback and exact revision verification. Claim statuses remain proposed; each run reports one claim and one evidence record, with no review records. Current snapshot details:
+
+| Topic | Topic HEAD | CI run | Artifact ID | Artifact ZIP SHA-256 | Snapshot SHA-256 |
+|---|---|---:|---:|---|---|
+| CIR-01 | `c6b800806d94475eeb361851a5b97f387e61edda` | [49271057125](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49271057125) | `16742073320` | `6d9e2b75338a8ae9d8a16b0880364db220307886bf725d2f159e02f675cc34df` | `12d85ee9afcb9ce18b96c55b5ea0f6fb3af3f7243bec4170461e331baa135208` |
+| CIR-02 | `698245c7c9c7ffa2110b028fe33f1bdd436be0ad` | [49271254195](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49271254195) | `16742738319` | `5809b1467ad4402edacccbea30a6da743e0457e6e4907fe8455f54ccc6793469` | `1b29ec089a9ab6093ac11dc3cddb799c69f69511b8c9a69642b8c687a0016f8e` |
+| CIR-03 | `b67c1336512e730766f8c5f871881188dd91e270` | [49271051308](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49271051308) | `16741299942` | `96b6b08b7d2af8f2d2338079b7fab53c3a3f9a17df6f7809fd49df3dd64d2f3e` | `9b537a8329c933f43e0bf17b72ded3ee3adf43f576a591fa3ed6e0900e97601` |
+| CIR-04 | `cc3396d7268e06a96e008d0797c6aa60dc767b3b` | [49271048464](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49271048464) | `16742626430` | `07c7a43b304a23f23a7c8a28d36cbd033123e60b4473021cb2beef828b84c336` | `71de88df6a654468b3fed0886648155a15b2a5dffcce13ca42736b5593304882` |
+| CIR-05 | `988139f9c01ca13c54226d63121a4c2bcc02cc31` | [49271057983](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49271057983) | `16743235017` | `348635059f8ad979a364eabf4174417c6fcc019d74122fae79ca83dd40a98ca2` | `ead160413158cbb1dae068674e03175a783ff6cbb8a01e70ddbd8932c9d67345` |
+
+The previous malformed intermediate cross-summary commit is not present in the current branch tree: the corrected file was rebuilt from the prior full content, and this update replaces only the five topic rows and blocker section. The 35 evidence records and 31 crosswalk rows remain in the existing graph; no graph node or scientific claim was changed in this remediation.
 
 ## Research boundaries
 
