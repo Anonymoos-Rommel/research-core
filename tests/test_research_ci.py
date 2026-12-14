@@ -244,9 +244,15 @@ class ResearchCIContractTests(unittest.TestCase):
             claim = {"id": "CIR-01-C001", "status": "proposed",
                      "statement": "synthetic snapshot test"}
             (root / "research.json").write_text(json.dumps(metadata), encoding="utf-8")
-            evidence = {"id": "CIR-01-E001", "kind": "source"}
+            artifact = {"fixture": "evidence payload"}
+            evidence = {"id": "CIR-01-E001", "kind": "source",
+                        "path": "artifacts/CIR-01-E001.json",
+                        "sha256": ci.digest_object(artifact)}
             review = {"id": "CIR-01-R001", "decision": "inconclusive"}
             (root / "claims/CIR-01-C001.json").write_text(json.dumps(claim), encoding="utf-8")
+            (root / "artifacts").mkdir()
+            (root / "artifacts/CIR-01-E001.json").write_text(
+                json.dumps(artifact), encoding="utf-8")
             (root / "evidence/CIR-01-E001.json").write_text(json.dumps(evidence), encoding="utf-8")
             (root / "reviews/CIR-01-R001.json").write_text(json.dumps(review), encoding="utf-8")
             subprocess.run(["git", "init", "-q", str(root)], check=True)
