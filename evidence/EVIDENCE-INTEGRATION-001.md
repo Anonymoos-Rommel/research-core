@@ -2,17 +2,17 @@
 
 **State:** the five topic manuscript/evidence PRs are integrated on their main branches; post-merge snapshot acceptance is recorded below. All five topic claims remain proposed.
 
-## Topic packages
+## Evidence packages (integrated)
 
-| Topic | Draft PR | Base SHA | Head SHA | CI |
+| Topic | Merged PR | Accepted PR HEAD | Main merge SHA | Post-merge CI |
 |---|---|---|---|---|
-| CIR-01 | https://github.com/CentralInfraResearch/merkle-ci/pull/10 | `0746e887d9a2bc8349a2b4b536c6ac185ae1b450` | `c6b800806d94475eeb361851a5b97f387e61edda` | [PASS #49271057125](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49271057125) |
-| CIR-02 | https://github.com/CentralInfraResearch/semantic-primitives/pull/7 | `693e18edf4517191c1c427a3a12b03068092e3ae` | `698245c7c9c7ffa2110b028fe33f1bdd436be0ad` | [PASS #49271254195](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49271254195) |
-| CIR-03 | https://github.com/CentralInfraResearch/semantic-state/pull/7 | `71ac520492803227513ae5114d2d26ebb64cdc4e` | `b67c1336512e730766f8c5f871881188dd91e270` | [PASS #49271051308](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49271051308) |
-| CIR-04 | https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7 | `58a0c4ab2c3df25337b948617d170ac5fde2d906` | `cc3396d7268e06a96e008d0797c6aa60dc767b3b` | [PASS #49271048464](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49271048464) |
-| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `988139f9c01ca13c54226d63121a4c2bcc02cc31` | [PASS #49271057983](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49271057983) |
+| CIR-01 | [merkle-ci #10](https://github.com/CentralInfraResearch/merkle-ci/pull/10) | `1e3bc5b649763ab95dfb34e7c41be6d86e1d56bd` | `6c02d54980b9608873eaceecbc6f0e134109ee37` | [49366304232 PASS](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49366304232) |
+| CIR-02 | [semantic-primitives #8](https://github.com/CentralInfraResearch/semantic-primitives/pull/8) | `5ffbdde6e80b1c408197c085e5055eb1a6aa79a9` | `0de4b72c6363784fcb67c10691e8bb17820a8e91` | [49366683040 PASS](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49366683040) |
+| CIR-03 | [semantic-state #8](https://github.com/CentralInfraResearch/semantic-state/pull/8) | `50d6ac306572240dddc4ae6ff2b17fa44c602dbd` | `3ef79416b3ea3a641d1cfecba8f3684ed70a37d1` | [49366872217 PASS](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49366872217) |
+| CIR-04 | [verifiable-state-transitions #7](https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7) | `46c27111238aae2a92b559ede0d10d9570abf15e` | `435d6f9c0dad2146dce146639e57bacedcad1a03` | [49367033903 PASS](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49367033903) |
+| CIR-05 | [agentic-engineering #10](https://github.com/CentralInfraResearch/agentic-engineering/pull/10) | `cda091892ba8e551c17b05bf926ddc42511d72e2` | `dce24a968f194b8cf1dff3ba00b26cc2226796e7` | [49367220607 PASS](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49367220607) |
 
-Each package adds one schema-conforming evidence envelope and digest-bound dossier artifact, updates the claim's evidence reference without changing status, edits both manuscript languages, and adds a draft next-study protocol. The envelope digest covers the dossier file bytes only; it is not the raw source-artifact digest. Unknown raw digests remain explicitly UNKNOWN.
+Each package added a schema-conforming evidence envelope and digest-bound dossier, updated the claim's evidence reference without changing status, revised both manuscript languages, and included a draft next-study protocol. Envelope digests cover dossier bytes only; they are not raw source-artifact digests. Unknown raw digests remain explicitly UNKNOWN.
 
 ## Existing schema assessment
 
