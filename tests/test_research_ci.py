@@ -244,7 +244,11 @@ class ResearchCIContractTests(unittest.TestCase):
             claim = {"id": "CIR-01-C001", "status": "proposed",
                      "statement": "synthetic snapshot test"}
             (root / "research.json").write_text(json.dumps(metadata), encoding="utf-8")
+            evidence = {"id": "CIR-01-E001", "kind": "source"}
+            review = {"id": "CIR-01-R001", "decision": "inconclusive"}
             (root / "claims/CIR-01-C001.json").write_text(json.dumps(claim), encoding="utf-8")
+            (root / "evidence/CIR-01-E001.json").write_text(json.dumps(evidence), encoding="utf-8")
+            (root / "reviews/CIR-01-R001.json").write_text(json.dumps(review), encoding="utf-8")
             subprocess.run(["git", "init", "-q", str(root)], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.invalid"], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
@@ -252,13 +256,22 @@ class ResearchCIContractTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(root), "commit", "-qm", "fixture"], check=True)
             commit = ci.current_commit(root)
             validated = {"topic": "CIR-01", "schema_version": "0.1.0",
-                         "claims": [claim], "evidence": [], "reviews": [],
+                         "claims": [claim], "evidence": [evidence], "reviews": [review],
                          "validation": "structural_and_local_integrity_only"}
             snapshot = ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
                                          commit, validated,
                                          ci.project_catalog(self.project_index))
             ci.verify_snapshot(snapshot, {"id": "CIR-01",
                                           "repository": "CentralInfraResearch/merkle-ci"})
+            self.assertEqual([row["kind"] for row in snapshot["records"]],
+                             ["claim", "evidence", "review"])
+            with tempfile.TemporaryDirectory() as readback_temp:
+                snapshot_path = Path(readback_temp) / "snapshot.json"
+                ci.write_json(snapshot_path, snapshot)
+                verified = ci.verify_snapshot_file(
+                    snapshot_path, self.project_index,
+                    "CentralInfraResearch/merkle-ci", commit)
+                self.assertEqual(verified, snapshot)
             with self.assertRaisesRegex(ValueError, "revision mismatch"):
                 ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
                                   "0" * 40, validated,
@@ -270,6 +283,40 @@ class ResearchCIContractTests(unittest.TestCase):
                 ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
                                   commit, stale, ci.project_catalog(self.project_index))
 
+            unknown_record_type = {**validated, "mutants": []}
+            with self.assertRaisesRegex(ValueError, "unknown record type"):
+                ci.build_snapshot(root, "CentralInfraResearch/merkle-ci",
+                                  commit, unknown_record_type,
+                                  ci.project_catalog(self.project_index))
+
+
+    def test_snapshot_accepts_an_empty_record_population(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for directory in ("claims", "evidence", "reviews"):
+                (root / directory).mkdir()
+            (root / "research.json").write_text(
+                json.dumps({"id": "CIR-01", "schema_version": "0.1.0"}),
+                encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.email",
+                            "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name",
+                            "Test"], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-qm", "empty fixture"],
+                           check=True)
+            commit = ci.current_commit(root)
+            validated = {"topic": "CIR-01", "schema_version": "0.1.0",
+                         "claims": [], "evidence": [], "reviews": [],
+                         "validation": "structural_and_local_integrity_only"}
+            snapshot = ci.build_snapshot(
+                root, "CentralInfraResearch/merkle-ci", commit, validated,
+                ci.project_catalog(self.project_index))
+            ci.verify_snapshot(snapshot, {"id": "CIR-01",
+                                          "repository": "CentralInfraResearch/merkle-ci"})
+            self.assertEqual(snapshot["records"], [])
+            self.assertEqual(len(snapshot["raw_files"]), 1)
 
 if __name__ == "__main__":
     unittest.main()
