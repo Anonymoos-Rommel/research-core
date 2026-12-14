@@ -1,4 +1,4 @@
-| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `cc8e9f1edbaea9bdde2174926a79e92ff52225de` | [FAIL #49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866): artifact readback returned zero items; cause UNKNOWN |
+# EVIDENCE-INTEGRATION-001 — cross-repository package
 
 **State:** review package prepared; no merge. All five topic claims remain proposed.
 
@@ -6,11 +6,11 @@
 
 | Topic | Draft PR | Base SHA | Head SHA | CI |
 |---|---|---|---|---|
-| CIR-01 | https://github.com/CentralInfraResearch/merkle-ci/pull/10 | 0746e887d9a2bc8349a2b4b536c6ac185ae1b450 | a29a73f8d24faba06807cffc856867032e310f5e | FAIL: snapshot readback invalid record kind |
-| CIR-02 | https://github.com/CentralInfraResearch/semantic-primitives/pull/7 | 693e18edf4517191c1c427a3a12b03068092e3ae | 7664e91f18e189e4cabd73b8f4d065c7a45b55c1 | FAIL: snapshot readback invalid record kind |
-| CIR-03 | https://github.com/CentralInfraResearch/semantic-state/pull/7 | 71ac520492803227513ae5114d2d26ebb64cdc4e | db364eeef5727fcce567e78d9f96076f86284a02 | FAIL: snapshot readback invalid record kind |
-| CIR-04 | https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7 | 58a0c4ab2c3df25337b948617d170ac5fde2d906 | 823d20a517a4c5b49fb4ccae665fb4b779206ee5 | FAIL: snapshot readback invalid record kind |
-| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | c4f4a8bd53fc1f62f2465cb72731fc90b98dd002 | 0b91e1a4f56dcc6ade866f6b887f8a1c0b76399f | FAIL: uploaded artifact ID not found on readback |
+| CIR-01 | https://github.com/CentralInfraResearch/merkle-ci/pull/10 | `0746e887d9a2bc8349a2b4b536c6ac185ae1b450` | `2364df5f870864dc8694d3de23a89b593571e644` | [FAIL #49255646044](https://github.com/CentralInfraResearch/merkle-ci/actions/runs/49255646044): invalid record kind |
+| CIR-02 | https://github.com/CentralInfraResearch/semantic-primitives/pull/7 | `693e18edf4517191c1c427a3a12b03068092e3ae` | `a5ed1c7eecb89ddc53bb66718cdc504b559c1e2d` | [FAIL #49255667768](https://github.com/CentralInfraResearch/semantic-primitives/actions/runs/49255667768): invalid record kind |
+| CIR-03 | https://github.com/CentralInfraResearch/semantic-state/pull/7 | `71ac520492803227513ae5114d2d26ebb64cdc4e` | `1620af2deb1875df73701487388f0f24d1cbd5ed` | [FAIL #49255673566](https://github.com/CentralInfraResearch/semantic-state/actions/runs/49255673566): invalid record kind |
+| CIR-04 | https://github.com/CentralInfraResearch/verifiable-state-transitions/pull/7 | `58a0c4ab2c3df25337b948617d170ac5fde2d906` | `0ef5f1e640e764eb2426a635085ab60849a1206e` | [FAIL #49255681243](https://github.com/CentralInfraResearch/verifiable-state-transitions/actions/runs/49255681243): invalid record kind |
+| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `cc8e9f1edbaea9bdde2174926a79e92ff52225de` | [FAIL #49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866): artifact readback returned zero items; cause UNKNOWN |
 
 Each package adds one schema-conforming evidence envelope and digest-bound dossier artifact, updates the claim's evidence reference without changing status, edits both manuscript languages, and adds a draft next-study protocol. The envelope digest covers the dossier file bytes only; it is not the raw source-artifact digest. Unknown raw digests remain explicitly UNKNOWN.
 
