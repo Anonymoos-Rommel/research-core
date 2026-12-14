@@ -18,6 +18,20 @@ DELTA_SCHEMA = "CIR-Research-Delta/1"
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 RECORD_KINDS = ("claims", "evidence", "reviews")
+RECORD_DIRECTORY_TO_KIND = {
+    "claims": "claim",
+    "evidence": "evidence",
+    "reviews": "review",
+}
+RECORD_KIND_TO_DIRECTORY = {kind: directory for directory, kind in RECORD_DIRECTORY_TO_KIND.items()}
+RECORD_STATUS_CONTRACTS = {
+    "claim": ("status", {"proposed", "supported", "contradicted", "inconclusive", "withdrawn"}),
+    "evidence": ("kind", {"measurement", "test", "source", "counterexample", "other"}),
+    "review": ("decision", {"supported", "contradicted", "inconclusive"}),
+}
+VALIDATED_INDEX_FIELDS = {
+    "topic", "schema_version", "claims", "evidence", "reviews", "validation",
+}
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -113,6 +127,8 @@ def current_commit(root: Path) -> str:
 def build_snapshot(root: Path, repository: str, commit_sha: str,
                    validated_index: dict[str, Any], catalog: list[dict[str, str]]) -> dict[str, Any]:
     root = root.resolve(strict=True)
+    if type(validated_index) is not dict or set(validated_index) != VALIDATED_INDEX_FIELDS:
+        raise ValueError("validated index has missing or unknown record type fields")
     if not SHA40.fullmatch(commit_sha):
         raise ValueError("commit SHA must be full lowercase SHA-1")
     actual_commit = current_commit(root)
@@ -163,7 +179,7 @@ def build_snapshot(root: Path, repository: str, commit_sha: str,
                 raise ValueError(f"validated index record does not match source bytes: {rel}")
             status = value.get("status", value.get("kind", value.get("decision", "unknown")))
             records.append({
-                "kind": kind[:-1],
+                "kind": RECORD_DIRECTORY_TO_KIND[kind],
                 "id": value["id"],
                 "status": status,
                 "raw_path": rel,
@@ -245,17 +261,13 @@ def verify_snapshot(value: Any, expected: dict[str, str]) -> None:
         identities.add(identity)
         record_order.append(identity)
         raw_path = safe_relative(record["raw_path"])
-        expected_dir = {"claim": "claims", "evidence": "evidence", "review": "reviews"}[kind]
+        expected_dir = RECORD_KIND_TO_DIRECTORY[kind]
         expected_path = expected_dir + "/" + record_id + ".json"
         if raw_path != expected_path or raw_seen.get(raw_path) != record["raw_sha256"]:
             raise ValueError("record raw path/digest not present in raw file inventory")
         if type(record["value"]) is not dict or record["value"].get("id") != record_id:
             raise ValueError("record value identity mismatch")
-        status_key, allowed = {
-            "claim": ("status", {"proposed", "supported", "contradicted", "inconclusive", "withdrawn"}),
-            "evidence": ("kind", {"measurement", "test", "source", "counterexample", "other"}),
-            "review": ("decision", {"supported", "contradicted", "inconclusive"}),
-        }[kind]
+        status_key, allowed = RECORD_STATUS_CONTRACTS[kind]
         status = record["value"].get(status_key)
         if status not in allowed or record["status"] != status:
             raise ValueError("invalid or inconsistent record status")
