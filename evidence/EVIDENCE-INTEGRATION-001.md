@@ -1,4 +1,4 @@
-# EVIDENCE-INTEGRATION-001 — cross-repository package
+| CIR-05 | https://github.com/CentralInfraResearch/agentic-engineering/pull/10 | `c4f4a8bd53fc1f62f2465cb72731fc90b98dd002` | `cc8e9f1edbaea9bdde2174926a79e92ff52225de` | [FAIL #49255690866](https://github.com/CentralInfraResearch/agentic-engineering/actions/runs/49255690866): artifact readback returned zero items; cause UNKNOWN |
 
 **State:** review package prepared; no merge. All five topic claims remain proposed.
 
